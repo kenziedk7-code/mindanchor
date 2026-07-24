@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { getMe, logoutFn } from "~/lib/auth-fns";
-import { getSubscriptionInfoFn } from "~/lib/stripe-fns";
+import { getSubscriptionInfoFn } from "~/lib/user-fns";
 import { GeolocationProvider } from "~/lib/geolocation";
 import { InstallPrompt } from "~/components/InstallPrompt";
 import { OfflineBanner } from "~/components/OfflineBanner";

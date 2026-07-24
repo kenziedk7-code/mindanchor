@@ -1,10 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
-import { createCheckoutFn, getStripeStatusFn, PRICE_MONTHLY, PRICE_ANNUAL } from "~/lib/stripe-fns";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/pricing")({
   component: PricingPage,
 });
+
+const PRO_CHECKOUT_URL =
+  "https://buy.stripe.com/00w5kF9cs1KyeGx7OHe7m03";
+const PREMIUM_CHECKOUT_URL =
+  "https://buy.stripe.com/9B6bJ3bkA0Gucyp6KDe7m04";
 
 const FREE_FEATURES = [
   "Up to 15 tasks",
@@ -13,43 +17,33 @@ const FREE_FEATURES = [
   "Visual timer with progress ring",
 ];
 
-const PAID_FEATURES = [
+const PRO_FEATURES = [
   "Unlimited tasks",
   "Unlimited rooms",
   "Unlimited timer presets",
+  "Location reminders",
   "Visual timer with progress ring",
+];
+
+const PREMIUM_FEATURES = [
+  "Everything in Pro",
   "Priority support",
+  "Early access to new features",
 ];
 
 function PricingPage() {
-  const [loading, setLoading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [stripeReady, setStripeReady] = useState<boolean | null>(null); // null = loading
+  const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
-    getStripeStatusFn().then((status) => setStripeReady(status.configured)).catch(() => setStripeReady(false));
-  }, []);
-
-  async function handleCheckout(priceId: string, tier: "monthly" | "annual") {
-    setLoading(tier);
-    setError(null);
-
-    try {
-      const result = await createCheckoutFn({ data: { priceId, tier } });
-      if (result.error) {
-        if (result.error.includes("not configured")) {
-          setStripeReady(false);
-        }
-        setError(result.error);
-      } else if (result.url) {
-        window.location.href = result.url;
-      }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setLoading(null);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("success") === "true") {
+      setShowSuccess(true);
+      // Clean the URL without reload
+      const url = new URL(window.location.href);
+      url.searchParams.delete("success");
+      window.history.replaceState({}, "", url.toString());
     }
-  }
+  }, []);
 
   return (
     <main className="min-h-dvh bg-gray-50">
@@ -79,10 +73,16 @@ function PricingPage() {
           </p>
         </div>
 
-        {/* Error */}
-        {error && (
-          <div className="mx-auto mb-8 max-w-lg rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-center text-sm text-red-700">
-            {error}
+        {/* Success banner */}
+        {showSuccess && (
+          <div className="mx-auto mb-8 max-w-lg rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-center">
+            <p className="text-sm font-medium text-emerald-700">
+              🎉 Payment successful! Your account will be upgraded shortly.
+            </p>
+            <p className="mt-1 text-xs text-emerald-600">
+              If it doesn&apos;t update within a few minutes, please contact
+              support.
+            </p>
           </div>
         )}
 
@@ -106,69 +106,56 @@ function PricingPage() {
             </Link>
           </div>
 
-          {/* Monthly */}
+          {/* Pro */}
           <div className="rounded-2xl border-2 border-indigo-500 bg-white p-8 shadow-lg ring-1 ring-indigo-500">
             <div className="mb-2 inline-block rounded-full bg-indigo-100 px-3 py-0.5 text-xs font-semibold text-indigo-700">
-              Most flexible
+              Most popular
             </div>
-            <h2 className="mb-1 text-xl font-bold text-gray-900">Monthly</h2>
+            <h2 className="mb-1 text-xl font-bold text-gray-900">Pro</h2>
             <p className="mb-6 text-sm text-gray-500">
-              Unlimited access, cancel anytime
+              Unlimited access, one-time payment
             </p>
             <div className="mb-6">
               <span className="text-4xl font-extrabold text-gray-900">
-                $9.99
+                $49
               </span>
-              <span className="text-gray-500">/month</span>
+              <span className="text-gray-500">/lifetime</span>
             </div>
-            {stripeReady === false ? (
-              <span className="block w-full rounded-xl bg-gray-200 px-4 py-3 text-center text-base font-semibold text-gray-500">
-                Coming Soon
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleCheckout(PRICE_MONTHLY, "monthly")}
-                disabled={loading === "monthly" || stripeReady === null}
-                className="block w-full rounded-xl bg-indigo-600 px-4 py-3 text-center text-base font-semibold text-white transition hover:bg-indigo-700 active:scale-95 disabled:opacity-50"
-              >
-                {stripeReady === null ? "Loading..." : loading === "monthly" ? "Redirecting..." : "Subscribe Monthly"}
-              </button>
-            )}
+            <a
+              href={PRO_CHECKOUT_URL}
+              className="block w-full rounded-xl bg-indigo-600 px-4 py-3 text-center text-base font-semibold text-white transition hover:bg-indigo-700 active:scale-95"
+            >
+              Buy Pro
+            </a>
+            <p className="mt-3 text-center text-xs text-gray-400">
+              After payment, your account will be upgraded shortly
+            </p>
           </div>
 
-          {/* Annual */}
+          {/* Premium */}
           <div className="rounded-2xl border border-gray-200 bg-white p-8">
             <div className="mb-2 inline-block rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-semibold text-emerald-700">
-              Best value — save 33%
+              Best value
             </div>
-            <h2 className="mb-1 text-xl font-bold text-gray-900">Annual</h2>
+            <h2 className="mb-1 text-xl font-bold text-gray-900">Premium</h2>
             <p className="mb-6 text-sm text-gray-500">
-              Unlimited access, best price
+              Everything plus priority support
             </p>
             <div className="mb-6">
               <span className="text-4xl font-extrabold text-gray-900">
-                $79.99
+                $79
               </span>
-              <span className="text-gray-500">/year</span>
-              <div className="mt-1 text-sm text-emerald-600 font-medium">
-                Just $6.67/month — save 33%
-              </div>
+              <span className="text-gray-500">/lifetime</span>
             </div>
-            {stripeReady === false ? (
-              <span className="block w-full rounded-xl bg-gray-200 px-4 py-3 text-center text-base font-semibold text-gray-500">
-                Coming Soon
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleCheckout(PRICE_ANNUAL, "annual")}
-                disabled={loading === "annual" || stripeReady === null}
-                className="block w-full rounded-xl bg-indigo-600 px-4 py-3 text-center text-base font-semibold text-white transition hover:bg-indigo-700 active:scale-95 disabled:opacity-50"
-              >
-                {stripeReady === null ? "Loading..." : loading === "annual" ? "Redirecting..." : "Subscribe Annually"}
-              </button>
-            )}
+            <a
+              href={PREMIUM_CHECKOUT_URL}
+              className="block w-full rounded-xl bg-indigo-600 px-4 py-3 text-center text-base font-semibold text-white transition hover:bg-indigo-700 active:scale-95"
+            >
+              Buy Premium
+            </a>
+            <p className="mt-3 text-center text-xs text-gray-400">
+              After payment, your account will be upgraded shortly
+            </p>
           </div>
         </div>
 
@@ -177,10 +164,10 @@ function PricingPage() {
           <h2 className="mb-6 text-xl font-bold text-gray-900">
             What's included
           </h2>
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-3">
             <div>
               <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
-                Free Plan
+                Free
               </h3>
               <ul className="space-y-2">
                 {FREE_FEATURES.map((f) => (
@@ -208,10 +195,10 @@ function PricingPage() {
             </div>
             <div>
               <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-indigo-600">
-                Paid Plans
+                Pro
               </h3>
               <ul className="space-y-2">
-                {PAID_FEATURES.map((f) => (
+                {PRO_FEATURES.map((f) => (
                   <li
                     key={f}
                     className="flex items-center gap-2 text-sm text-gray-900"
@@ -234,10 +221,38 @@ function PricingPage() {
                 ))}
               </ul>
             </div>
+            <div>
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-emerald-600">
+                Premium
+              </h3>
+              <ul className="space-y-2">
+                {PREMIUM_FEATURES.map((f) => (
+                  <li
+                    key={f}
+                    className="flex items-center gap-2 text-sm text-gray-900"
+                  >
+                    <svg
+                      className="h-4 w-4 shrink-0 text-emerald-500"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={3}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
 
-        {/* FAQ bit */}
+        {/* Help text */}
         <div className="mt-12 text-center text-sm text-gray-400">
           <p>
             Questions?{" "}

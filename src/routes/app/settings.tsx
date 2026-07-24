@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { createPortalFn, getSubscriptionInfoFn } from "~/lib/stripe-fns";
+import { getSubscriptionInfoFn } from "~/lib/user-fns";
 import { logoutFn } from "~/lib/auth-fns";
 
 export const Route = createFileRoute("/app/settings")({
@@ -8,20 +8,15 @@ export const Route = createFileRoute("/app/settings")({
 });
 
 function SettingsPage() {
-  const [subInfo, setSubInfo] = useState<{
-    tier: string;
-    hasStripeCustomer: boolean;
-    stripeConfigured: boolean;
-  } | null>(null);
+  const [tier, setTier] = useState<string>("free");
   const [loading, setLoading] = useState(true);
-  const [portalLoading, setPortalLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
       try {
         const info = await getSubscriptionInfoFn();
-        setSubInfo(info);
+        setTier(info.tier);
       } catch {
         setError("Failed to load settings");
       } finally {
@@ -30,23 +25,6 @@ function SettingsPage() {
     }
     load();
   }, []);
-
-  async function handleManageSubscription() {
-    setPortalLoading(true);
-    setError(null);
-    try {
-      const result = await createPortalFn();
-      if (result.error) {
-        setError(result.error);
-      } else if (result.url) {
-        window.location.href = result.url;
-      }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setPortalLoading(false);
-    }
-  }
 
   async function handleLogout(e: React.FormEvent) {
     e.preventDefault();
@@ -65,13 +43,12 @@ function SettingsPage() {
     );
   }
 
-  const tier = subInfo?.tier ?? "free";
   const isPaid = tier !== "free";
   const tierLabel =
-    tier === "monthly"
-      ? "Monthly"
-      : tier === "annual"
-        ? "Annual"
+    tier === "pro"
+      ? "Pro"
+      : tier === "premium"
+        ? "Premium"
         : "Free";
 
   return (
@@ -108,28 +85,10 @@ function SettingsPage() {
         </div>
 
         {isPaid ? (
-          <div>
-            <p className="mb-4 text-sm text-gray-600">
-              You're on the {tierLabel} plan with unlimited access to all
-              features.
-            </p>
-            {subInfo?.stripeConfigured ? (
-              <button
-                type="button"
-                onClick={handleManageSubscription}
-                disabled={portalLoading}
-                className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800 active:scale-95 disabled:opacity-50"
-              >
-                {portalLoading
-                  ? "Opening..."
-                  : "Manage Subscription"}
-              </button>
-            ) : (
-              <p className="text-sm text-gray-400">
-                Subscription management coming soon.
-              </p>
-            )}
-          </div>
+          <p className="text-sm text-gray-600">
+            You're on the {tierLabel} plan with unlimited access to all
+            features. Thank you for supporting MindAnchor!
+          </p>
         ) : (
           <div>
             <p className="mb-4 text-sm text-gray-600">
